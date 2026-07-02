@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, LifeBuoy, Mail, MessageCircle, Phone, ChevronDown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
 const FAQS = [
   { q: "How is the fuel cost split?", a: "RideBuddy is non-commercial. The driver's estimated fuel cost is split equally between all confirmed travelers (including the driver). No surge, no commission." },
