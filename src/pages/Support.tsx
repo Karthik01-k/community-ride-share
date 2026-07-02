@@ -47,21 +47,26 @@ const Support = () => {
       {/* Quick contact */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
         <a href="tel:+911800000000" className="lambo-card flex items-center gap-3 hover:border-[hsl(var(--primary))] transition-colors">
-          <div className="h-10 w-10 rounded-xl bg-[hsl(var(--mint-soft))] flex items-center justify-center">
+          <div className="h-10 w-10 rounded-xl bg-[hsl(var(--mint-soft))] flex items-center justify-center shrink-0">
             <Phone className="h-4 w-4 text-[hsl(var(--mint))]" />
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="font-display text-sm">Call us</p>
             <p className="text-xs text-muted-foreground">1800-000-000</p>
+            {userPhone && <p className="text-[10px] text-muted-foreground mt-1 truncate">Your number: {userPhone}</p>}
           </div>
         </a>
-        <a href="mailto:support@ridebuddy.app" className="lambo-card flex items-center gap-3 hover:border-[hsl(var(--primary))] transition-colors">
-          <div className="h-10 w-10 rounded-xl bg-[hsl(var(--indigo-soft))] flex items-center justify-center">
+        <a
+          href={`mailto:support@ridebuddy.app${userEmail ? `?from=${encodeURIComponent(userEmail)}&subject=${encodeURIComponent("Support request from " + userEmail)}` : ""}`}
+          className="lambo-card flex items-center gap-3 hover:border-[hsl(var(--primary))] transition-colors"
+        >
+          <div className="h-10 w-10 rounded-xl bg-[hsl(var(--indigo-soft))] flex items-center justify-center shrink-0">
             <Mail className="h-4 w-4 text-[hsl(var(--primary))]" />
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="font-display text-sm">Email</p>
-            <p className="text-xs text-muted-foreground">support@ridebuddy.app</p>
+            <p className="text-xs text-muted-foreground truncate">support@ridebuddy.app</p>
+            {userEmail && <p className="text-[10px] text-muted-foreground mt-1 truncate">Your email: {userEmail}</p>}
           </div>
         </a>
         <button
