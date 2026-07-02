@@ -41,10 +41,10 @@ export function AppSidebar() {
   };
 
   const linkCls = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+    `relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
       isActive
-        ? "bg-[hsl(var(--indigo-soft))] text-[hsl(var(--primary))]"
-        : "text-sidebar-foreground hover:bg-muted"
+        ? "bg-[hsl(var(--indigo-soft))] text-[hsl(var(--primary))] font-semibold before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-1 before:rounded-r-full before:bg-[hsl(var(--primary))]"
+        : "text-sidebar-foreground hover:bg-muted hover:text-foreground"
     }`;
 
   return (
