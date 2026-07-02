@@ -27,8 +27,8 @@ const secondaryItems = [
 ];
 
 const supportItems = [
-  { title: "Settings", url: "/profile", icon: Settings },
-  { title: "Support", url: "/profile", icon: LifeBuoy },
+  { title: "Settings", url: "/settings", icon: Settings },
+  { title: "Support", url: "/support", icon: LifeBuoy },
 ];
 
 export function AppSidebar() {

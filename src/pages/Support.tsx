@@ -1,0 +1,109 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, LifeBuoy, Mail, MessageCircle, Phone, ChevronDown } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+const FAQS = [
+  { q: "How is the fuel cost split?", a: "RideBuddy is non-commercial. The driver's estimated fuel cost is split equally between all confirmed travelers (including the driver). No surge, no commission." },
+  { q: "Can I cancel a booking?", a: "Yes — open the ride from My Rides and tap Cancel. Cancelling more than 2 hours before departure is free." },
+  { q: "How do I become a Captain?", a: "Go to the Become Captain page, upload your license, RC, insurance and a profile photo. Verification usually takes 24 hours." },
+  { q: "Is my payment safe?", a: "Payments are processed through secure providers and only released to the driver after the ride is completed." },
+  { q: "What if the driver doesn't show up?", a: "Use the SOS button on the Track Ride screen or contact support below — you'll get a full refund." },
+];
+
+const Support = () => {
+  const { toast } = useToast();
+  const [open, setOpen] = useState<number | null>(0);
+  const [msg, setMsg] = useState("");
+
+  const send = () => {
+    if (!msg.trim()) {
+      toast({ title: "Write a message first", variant: "destructive" });
+      return;
+    }
+    toast({ title: "Message sent", description: "Our team will reply within 24 hours." });
+    setMsg("");
+  };
+
+  return (
+    <div className="min-h-full bg-background px-4 sm:px-6 md:px-10 py-8 max-w-[900px] mx-auto">
+      <div className="flex items-center gap-3 mb-6">
+        <Link to="/dashboard" className="h-10 w-10 rounded-xl bg-white border border-border flex items-center justify-center">
+          <ArrowLeft className="h-4 w-4" />
+        </Link>
+        <h1 className="font-display text-2xl md:text-3xl">Help & Support</h1>
+      </div>
+
+      {/* Quick contact */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+        <a href="tel:+911800000000" className="lambo-card flex items-center gap-3 hover:border-[hsl(var(--primary))] transition-colors">
+          <div className="h-10 w-10 rounded-xl bg-[hsl(var(--mint-soft))] flex items-center justify-center">
+            <Phone className="h-4 w-4 text-[hsl(var(--mint))]" />
+          </div>
+          <div>
+            <p className="font-display text-sm">Call us</p>
+            <p className="text-xs text-muted-foreground">1800-000-000</p>
+          </div>
+        </a>
+        <a href="mailto:support@ridebuddy.app" className="lambo-card flex items-center gap-3 hover:border-[hsl(var(--primary))] transition-colors">
+          <div className="h-10 w-10 rounded-xl bg-[hsl(var(--indigo-soft))] flex items-center justify-center">
+            <Mail className="h-4 w-4 text-[hsl(var(--primary))]" />
+          </div>
+          <div>
+            <p className="font-display text-sm">Email</p>
+            <p className="text-xs text-muted-foreground">support@ridebuddy.app</p>
+          </div>
+        </a>
+        <button
+          onClick={() => toast({ title: "Chat coming soon" })}
+          className="lambo-card flex items-center gap-3 hover:border-[hsl(var(--primary))] transition-colors text-left"
+        >
+          <div className="h-10 w-10 rounded-xl bg-[hsl(var(--indigo-soft))] flex items-center justify-center">
+            <MessageCircle className="h-4 w-4 text-[hsl(var(--primary))]" />
+          </div>
+          <div>
+            <p className="font-display text-sm">Live chat</p>
+            <p className="text-xs text-muted-foreground">Mon–Sat, 9am–9pm</p>
+          </div>
+        </button>
+      </div>
+
+      {/* FAQs */}
+      <div className="lambo-card">
+        <div className="flex items-center gap-2 mb-4">
+          <LifeBuoy className="h-4 w-4 text-[hsl(var(--primary))]" />
+          <p className="eyebrow">Frequently asked</p>
+        </div>
+        <div className="divide-y divide-border">
+          {FAQS.map((f, i) => (
+            <div key={f.q} className="py-3">
+              <button
+                onClick={() => setOpen(open === i ? null : i)}
+                className="w-full flex items-center justify-between gap-4 text-left"
+              >
+                <span className="font-display text-sm">{f.q}</span>
+                <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${open === i ? "rotate-180" : ""}`} />
+              </button>
+              {open === i && <p className="text-sm text-muted-foreground mt-2">{f.a}</p>}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Message form */}
+      <div className="lambo-card mt-6">
+        <p className="eyebrow mb-3">Send us a message</p>
+        <textarea
+          value={msg}
+          onChange={(e) => setMsg(e.target.value)}
+          rows={5}
+          placeholder="Describe your issue…"
+          className="w-full rounded-2xl border border-border bg-white p-4 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary))]"
+        />
+        <button onClick={send} className="btn-primary mt-3">Send message</button>
+      </div>
+    </div>
+  );
+};
+
+export default Support;

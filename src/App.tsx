@@ -16,6 +16,8 @@ import Payment from "./pages/Payment";
 import MyRides from "./pages/MyRides";
 import Rewards from "./pages/Rewards";
 import BecomeCaptain from "./pages/BecomeCaptain";
+import Settings from "./pages/Settings";
+import Support from "./pages/Support";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -40,6 +42,8 @@ const App = () => (
           <Route path="/rewards" element={wrap(<Rewards />)} />
           <Route path="/become-captain" element={wrap(<BecomeCaptain />)} />
           <Route path="/profile" element={wrap(<Profile />)} />
+          <Route path="/settings" element={wrap(<Settings />)} />
+          <Route path="/support" element={wrap(<Support />)} />
           <Route path="/trip/:id" element={wrap(<TripDetail />)} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
