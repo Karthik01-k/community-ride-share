@@ -16,6 +16,8 @@ import Payment from "./pages/Payment";
 import MyRides from "./pages/MyRides";
 import Rewards from "./pages/Rewards";
 import BecomeCaptain from "./pages/BecomeCaptain";
+import Settings from "./pages/Settings";
+import Support from "./pages/Support";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
