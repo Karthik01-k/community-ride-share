@@ -16,6 +16,15 @@ const Support = () => {
   const { toast } = useToast();
   const [open, setOpen] = useState<number | null>(0);
   const [msg, setMsg] = useState("");
+  const [userEmail, setUserEmail] = useState<string>("");
+  const [userPhone, setUserPhone] = useState<string>("");
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      setUserEmail(data.user?.email || "");
+      setUserPhone(data.user?.phone || "");
+    });
+  }, []);
 
   const send = () => {
     if (!msg.trim()) {
