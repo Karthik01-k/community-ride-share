@@ -7,6 +7,36 @@ interface RouteMapProps {
   className?: string;
 }
 
+// Lamborghini-inspired dark map style: deep carbon black surfaces,
+// muted steel labels, giallo (yellow) accents on roads.
+const LAMBO_MAP_STYLES: google.maps.MapTypeStyle[] = [
+  { elementType: "geometry", stylers: [{ color: "#0a0a0b" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#0a0a0b" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#8a8a8f" }] },
+  { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
+
+  { featureType: "administrative", elementType: "geometry", stylers: [{ color: "#1a1a1d" }] },
+  { featureType: "administrative.country", elementType: "labels.text.fill", stylers: [{ color: "#c8c8cc" }] },
+  { featureType: "administrative.locality", elementType: "labels.text.fill", stylers: [{ color: "#b5b5ba" }] },
+
+  { featureType: "poi", stylers: [{ visibility: "off" }] },
+  { featureType: "poi.park", elementType: "geometry", stylers: [{ color: "#121417" }] },
+  { featureType: "poi.park", elementType: "labels.text.fill", stylers: [{ color: "#4a4a50" }] },
+
+  { featureType: "road", elementType: "geometry", stylers: [{ color: "#1e1e22" }] },
+  { featureType: "road", elementType: "geometry.stroke", stylers: [{ color: "#000000" }] },
+  { featureType: "road", elementType: "labels.text.fill", stylers: [{ color: "#7a7a80" }] },
+  { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#2a2a2e" }] },
+  { featureType: "road.highway", elementType: "geometry.stroke", stylers: [{ color: "#facc15" }] },
+  { featureType: "road.highway", elementType: "labels.text.fill", stylers: [{ color: "#facc15" }] },
+  { featureType: "road.arterial", elementType: "geometry", stylers: [{ color: "#232327" }] },
+
+  { featureType: "transit", stylers: [{ visibility: "off" }] },
+
+  { featureType: "water", elementType: "geometry", stylers: [{ color: "#050506" }] },
+  { featureType: "water", elementType: "labels.text.fill", stylers: [{ color: "#3a3a40" }] },
+];
+
 export const RouteMap = ({ origin, destination, polyline, className }: RouteMapProps) => {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<google.maps.Map | null>(null);
@@ -14,7 +44,6 @@ export const RouteMap = ({ origin, destination, polyline, className }: RouteMapP
   useEffect(() => {
     const initMap = () => {
       if (!window.google || !mapRef.current) {
-        // Load Google Maps script if not already loaded
         const script = document.createElement('script');
         script.src = `https://maps.googleapis.com/maps/api/js?key=${import.meta.env.VITE_GOOGLE_MAPS_API_KEY}&libraries=geometry`;
         script.async = true;
@@ -23,79 +52,83 @@ export const RouteMap = ({ origin, destination, polyline, className }: RouteMapP
         return;
       }
 
-      // Create map
       const map = new google.maps.Map(mapRef.current, {
         center: origin,
         zoom: 10,
-        styles: [
-          {
-            featureType: "all",
-            elementType: "geometry",
-            stylers: [{ color: "#242f3e" }],
-          },
-          {
-            featureType: "all",
-            elementType: "labels.text.stroke",
-            stylers: [{ color: "#242f3e" }],
-          },
-          {
-            featureType: "all",
-            elementType: "labels.text.fill",
-            stylers: [{ color: "#746855" }],
-          },
-        ],
+        backgroundColor: "#0a0a0b",
+        disableDefaultUI: false,
+        zoomControl: true,
+        streetViewControl: false,
+        mapTypeControl: false,
+        fullscreenControl: false,
+        styles: LAMBO_MAP_STYLES,
       });
 
       mapInstanceRef.current = map;
 
-      // Add markers
+      // Custom SVG markers matching brand palette
+      const markerIcon = (fill: string, stroke: string) => ({
+        path: google.maps.SymbolPath.CIRCLE,
+        scale: 9,
+        fillColor: fill,
+        fillOpacity: 1,
+        strokeColor: stroke,
+        strokeWeight: 3,
+      });
+
       new google.maps.Marker({
         position: origin,
         map,
         title: "Start",
-        icon: {
-          url: "http://maps.google.com/mapfiles/ms/icons/green-dot.png",
-        },
+        icon: markerIcon("#22c55e", "#0a0a0b"),
       });
 
       new google.maps.Marker({
         position: destination,
         map,
         title: "End",
-        icon: {
-          url: "http://maps.google.com/mapfiles/ms/icons/red-dot.png",
-        },
+        icon: markerIcon("#facc15", "#0a0a0b"),
       });
 
-      // Draw route if polyline is provided
       if (polyline) {
         const decodedPath = google.maps.geometry.encoding.decodePath(polyline);
 
-        const routePath = new google.maps.Polyline({
+        // Casing (dark outline) for contrast
+        new google.maps.Polyline({
           path: decodedPath,
           geodesic: true,
-          strokeColor: "#0EA5E9",
-          strokeOpacity: 1.0,
+          strokeColor: "#000000",
+          strokeOpacity: 1,
+          strokeWeight: 7,
+        }).setMap(map);
+
+        // Giallo route line
+        new google.maps.Polyline({
+          path: decodedPath,
+          geodesic: true,
+          strokeColor: "#facc15",
+          strokeOpacity: 1,
           strokeWeight: 4,
-        });
+        }).setMap(map);
 
-        routePath.setMap(map);
-
-        // Fit bounds to show entire route
         const bounds = new google.maps.LatLngBounds();
         decodedPath.forEach((point) => bounds.extend(point));
-        map.fitBounds(bounds);
+        map.fitBounds(bounds, 48);
       } else {
-        // Fit bounds to show both markers
         const bounds = new google.maps.LatLngBounds();
         bounds.extend(origin);
         bounds.extend(destination);
-        map.fitBounds(bounds);
+        map.fitBounds(bounds, 48);
       }
     };
 
     initMap();
   }, [origin, destination, polyline]);
 
-  return <div ref={mapRef} className={className || "w-full h-[400px] rounded-lg"} />;
+  return (
+    <div
+      ref={mapRef}
+      className={className || "w-full h-[400px] rounded-2xl overflow-hidden border border-border shadow-[0_1px_2px_rgba(0,0,0,0.4)]"}
+    />
+  );
 };
