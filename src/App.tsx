@@ -42,6 +42,8 @@ const App = () => (
           <Route path="/rewards" element={wrap(<Rewards />)} />
           <Route path="/become-captain" element={wrap(<BecomeCaptain />)} />
           <Route path="/profile" element={wrap(<Profile />)} />
+          <Route path="/settings" element={wrap(<Settings />)} />
+          <Route path="/support" element={wrap(<Support />)} />
           <Route path="/trip/:id" element={wrap(<TripDetail />)} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
