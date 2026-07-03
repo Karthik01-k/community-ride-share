@@ -71,6 +71,14 @@ export function AppLayout({ children }: AppLayoutProps) {
 
             <div className="flex items-center gap-2">
               <button
+                onClick={() => setDark(!dark)}
+                aria-label="Toggle theme"
+                title={dark ? "Switch to light mode" : "Switch to dark mode"}
+                className="h-10 w-10 flex items-center justify-center rounded-xl text-foreground hover:bg-muted transition-colors"
+              >
+                {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
+              <button
                 onClick={() => setSearchOpen(true)}
                 aria-label="Search"
                 className="h-10 w-10 flex items-center justify-center rounded-xl text-foreground hover:bg-muted transition-colors"
