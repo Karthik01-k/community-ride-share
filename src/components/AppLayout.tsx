@@ -3,11 +3,12 @@ import { useNavigate } from "react-router-dom";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
 import { BrandLogo } from "@/components/BrandLogo";
-import { Bell, Search, LayoutDashboard, MapPin, Plus, Wallet, Gift, Zap, User, Settings as SettingsIcon, LifeBuoy, Check } from "lucide-react";
+import { Bell, Search, LayoutDashboard, MapPin, Plus, Wallet, Gift, Zap, User, Settings as SettingsIcon, LifeBuoy, Check, Sun, Moon } from "lucide-react";
 import {
   CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useDarkMode } from "@/hooks/useAppSettings";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -37,6 +38,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   const [notifs, setNotifs] = useState(MOCK_NOTIFS);
+  const [dark, setDark] = useDarkMode();
   const unread = notifs.filter((n) => n.unread).length;
 
   useEffect(() => {
@@ -68,6 +70,14 @@ export function AppLayout({ children }: AppLayoutProps) {
             </div>
 
             <div className="flex items-center gap-2">
+              <button
+                onClick={() => setDark(!dark)}
+                aria-label="Toggle theme"
+                title={dark ? "Switch to light mode" : "Switch to dark mode"}
+                className="h-10 w-10 flex items-center justify-center rounded-xl text-foreground hover:bg-muted transition-colors"
+              >
+                {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
               <button
                 onClick={() => setSearchOpen(true)}
                 aria-label="Search"

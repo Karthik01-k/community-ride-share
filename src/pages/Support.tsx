@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, LifeBuoy, Mail, MessageCircle, Phone, ChevronDown } from "lucide-react";
+import { ArrowLeft, LifeBuoy, Mail, MessageCircle, Phone, ChevronDown, Send, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -12,6 +12,8 @@ const FAQS = [
   { q: "What if the driver doesn't show up?", a: "Use the SOS button on the Track Ride screen or contact support below — you'll get a full refund." },
 ];
 
+type ChatMsg = { id: number; from: "user" | "agent"; text: string };
+
 const Support = () => {
   const { toast } = useToast();
   const [open, setOpen] = useState<number | null>(0);
@@ -19,12 +21,34 @@ const Support = () => {
   const [userEmail, setUserEmail] = useState<string>("");
   const [userPhone, setUserPhone] = useState<string>("");
 
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatInput, setChatInput] = useState("");
+  const [chat, setChat] = useState<ChatMsg[]>([
+    { id: 1, from: "agent", text: "Hi 👋 I'm Riya from RideBuddy. How can I help today?" },
+  ]);
+  const chatEnd = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       setUserEmail(data.user?.email || "");
       setUserPhone(data.user?.phone || "");
     });
   }, []);
+
+  useEffect(() => {
+    chatEnd.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chat, chatOpen]);
+
+  const sendChat = () => {
+    const t = chatInput.trim();
+    if (!t) return;
+    const uid = Date.now();
+    setChat((c) => [...c, { id: uid, from: "user", text: t }]);
+    setChatInput("");
+    setTimeout(() => {
+      setChat((c) => [...c, { id: uid + 1, from: "agent", text: "Thanks — a support agent will jump in shortly. Meanwhile, could you share your ride ID?" }]);
+    }, 900);
+  };
 
   const send = () => {
     if (!msg.trim()) {
@@ -70,15 +94,16 @@ const Support = () => {
           </div>
         </a>
         <button
-          onClick={() => toast({ title: "Chat coming soon" })}
+          onClick={() => setChatOpen(true)}
           className="lambo-card flex items-center gap-3 hover:border-[hsl(var(--primary))] transition-colors text-left"
         >
-          <div className="h-10 w-10 rounded-xl bg-[hsl(var(--indigo-soft))] flex items-center justify-center">
+          <div className="h-10 w-10 rounded-xl bg-[hsl(var(--indigo-soft))] flex items-center justify-center relative">
             <MessageCircle className="h-4 w-4 text-[hsl(var(--primary))]" />
+            <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[hsl(var(--mint))] border-2 border-card" />
           </div>
           <div>
             <p className="font-display text-sm">Live chat</p>
-            <p className="text-xs text-muted-foreground">Mon–Sat, 9am–9pm</p>
+            <p className="text-xs text-muted-foreground">Online now · avg reply 2 min</p>
           </div>
         </button>
       </div>
@@ -117,6 +142,63 @@ const Support = () => {
         />
         <button onClick={send} className="btn-primary mt-3">Send message</button>
       </div>
+
+      {/* Live chat floating button + panel */}
+      <button
+        onClick={() => setChatOpen((v) => !v)}
+        aria-label="Open live chat"
+        className="fixed bottom-6 right-6 h-14 w-14 rounded-full bg-[hsl(var(--primary))] text-white shadow-[0_10px_30px_-10px_hsl(var(--primary)/0.7)] flex items-center justify-center hover:scale-105 transition z-30"
+      >
+        <MessageCircle className="h-6 w-6" />
+      </button>
+
+      {chatOpen && (
+        <div className="fixed bottom-24 right-6 w-[min(360px,calc(100vw-2rem))] h-[480px] bg-card border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden z-40">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-[hsl(var(--indigo-soft))]/60">
+            <div className="flex items-center gap-2.5">
+              <div className="relative">
+                <div className="h-8 w-8 rounded-full bg-[hsl(var(--primary))] text-white text-xs font-semibold flex items-center justify-center">R</div>
+                <span className="absolute bottom-0 right-0 h-2 w-2 rounded-full bg-[hsl(var(--mint))] border border-card" />
+              </div>
+              <div>
+                <p className="font-display text-sm leading-tight">Riya · Support</p>
+                <p className="text-[10px] text-muted-foreground">Online</p>
+              </div>
+            </div>
+            <button onClick={() => setChatOpen(false)} className="h-8 w-8 rounded-lg hover:bg-muted flex items-center justify-center">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+            {chat.map((m) => (
+              <div key={m.id} className={`flex ${m.from === "user" ? "justify-end" : "justify-start"}`}>
+                <div className={`max-w-[80%] px-3 py-2 rounded-2xl text-sm ${
+                  m.from === "user"
+                    ? "bg-[hsl(var(--primary))] text-white rounded-br-sm"
+                    : "bg-muted text-foreground rounded-bl-sm"
+                }`}>
+                  {m.text}
+                </div>
+              </div>
+            ))}
+            <div ref={chatEnd} />
+          </div>
+
+          <div className="p-3 border-t border-border flex items-center gap-2">
+            <input
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && sendChat()}
+              placeholder="Type a message…"
+              className="flex-1 h-10 rounded-xl border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary))]"
+            />
+            <button onClick={sendChat} className="h-10 w-10 rounded-xl bg-[hsl(var(--primary))] text-white flex items-center justify-center hover:opacity-90 transition">
+              <Send className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
