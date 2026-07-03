@@ -94,15 +94,16 @@ const Support = () => {
           </div>
         </a>
         <button
-          onClick={() => toast({ title: "Chat coming soon" })}
+          onClick={() => setChatOpen(true)}
           className="lambo-card flex items-center gap-3 hover:border-[hsl(var(--primary))] transition-colors text-left"
         >
-          <div className="h-10 w-10 rounded-xl bg-[hsl(var(--indigo-soft))] flex items-center justify-center">
+          <div className="h-10 w-10 rounded-xl bg-[hsl(var(--indigo-soft))] flex items-center justify-center relative">
             <MessageCircle className="h-4 w-4 text-[hsl(var(--primary))]" />
+            <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[hsl(var(--mint))] border-2 border-card" />
           </div>
           <div>
             <p className="font-display text-sm">Live chat</p>
-            <p className="text-xs text-muted-foreground">Mon–Sat, 9am–9pm</p>
+            <p className="text-xs text-muted-foreground">Online now · avg reply 2 min</p>
           </div>
         </button>
       </div>
