@@ -3,11 +3,12 @@ import { useNavigate } from "react-router-dom";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
 import { BrandLogo } from "@/components/BrandLogo";
-import { Bell, Search, LayoutDashboard, MapPin, Plus, Wallet, Gift, Zap, User, Settings as SettingsIcon, LifeBuoy, Check } from "lucide-react";
+import { Bell, Search, LayoutDashboard, MapPin, Plus, Wallet, Gift, Zap, User, Settings as SettingsIcon, LifeBuoy, Check, Sun, Moon } from "lucide-react";
 import {
   CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useDarkMode } from "@/hooks/useAppSettings";
 
 interface AppLayoutProps {
   children: React.ReactNode;
