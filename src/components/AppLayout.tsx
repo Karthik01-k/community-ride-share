@@ -39,6 +39,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [notifs, setNotifs] = useState(MOCK_NOTIFS);
   const [dark, setDark] = useDarkMode();
+  const unread = notifs.filter((n) => n.unread).length;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
