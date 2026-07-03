@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, LifeBuoy, Mail, MessageCircle, Phone, ChevronDown } from "lucide-react";
+import { ArrowLeft, LifeBuoy, Mail, MessageCircle, Phone, ChevronDown, Send, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
