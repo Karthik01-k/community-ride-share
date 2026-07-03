@@ -1,70 +1,113 @@
 import { Link } from "react-router-dom";
-import { ArrowLeft, Copy, Gift, Users } from "lucide-react";
+import { ArrowLeft, Copy, Gift, Users, Share2, Check } from "lucide-react";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 
-const Rewards = () => (
-  <div className="min-h-full bg-background px-4 sm:px-6 md:px-10 py-8 max-w-[700px] mx-auto">
-    <div className="flex items-center gap-3 mb-6">
-      <Link to="/dashboard" className="h-10 w-10 rounded-xl bg-white border border-border flex items-center justify-center">
-        <ArrowLeft className="h-4 w-4" />
-      </Link>
-      <h1 className="font-display text-xl">Rewards</h1>
-    </div>
+const REFERRAL = "RAID100";
+const SHARE_URL = typeof window !== "undefined" ? window.location.origin : "https://ridebuddy.app";
 
-    <div className="rounded-3xl p-6 mb-6 text-white"
-         style={{ background: "linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--violet)) 100%)" }}>
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <p className="font-display text-xl">Invite Your Friends</p>
-          <p className="text-sm text-white/80 mt-1">Earn ₹100 on every referral</p>
-          <div className="mt-4 bg-white/15 rounded-xl px-4 py-3 flex items-center justify-between">
-            <div>
-              <p className="text-[10px] text-white/70 uppercase tracking-wider">Referral Code</p>
-              <p className="font-display tracking-wider">RAID100</p>
+const Rewards = () => {
+  const { toast } = useToast();
+  const [copied, setCopied] = useState(false);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(REFERRAL);
+      setCopied(true);
+      toast({ title: "Referral code copied", description: REFERRAL });
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      toast({ title: "Couldn't copy", variant: "destructive" });
+    }
+  };
+
+  const invite = async () => {
+    const shareData = {
+      title: "Join me on RideBuddy",
+      text: `Ride smarter across India with RideBuddy. Use my code ${REFERRAL} and we both earn ₹100!`,
+      url: SHARE_URL,
+    };
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+        toast({ title: "Invite sent" });
+      } else {
+        await navigator.clipboard.writeText(`${shareData.text} ${shareData.url}`);
+        toast({ title: "Invite link copied", description: "Share it with your friends." });
+      }
+    } catch (e: any) {
+      if (e?.name !== "AbortError") toast({ title: "Couldn't share", variant: "destructive" });
+    }
+  };
+
+  return (
+    <div className="min-h-full bg-background px-4 sm:px-6 md:px-10 py-8 max-w-[700px] mx-auto">
+      <div className="flex items-center gap-3 mb-6">
+        <Link to="/dashboard" className="h-10 w-10 rounded-xl bg-card border border-border flex items-center justify-center">
+          <ArrowLeft className="h-4 w-4" />
+        </Link>
+        <h1 className="font-display text-xl">Rewards</h1>
+      </div>
+
+      <div className="rounded-3xl p-6 mb-6 text-white"
+           style={{ background: "linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--violet)) 100%)" }}>
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-xl">Invite Your Friends</p>
+            <p className="text-sm text-white/80 mt-1">Earn ₹100 on every referral</p>
+            <div className="mt-4 bg-white/15 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[10px] text-white/70 uppercase tracking-wider">Referral Code</p>
+                <p className="font-display tracking-wider">{REFERRAL}</p>
+              </div>
+              <button onClick={copy} aria-label="Copy code" className="h-9 w-9 rounded-lg bg-white/20 hover:bg-white/30 transition flex items-center justify-center shrink-0">
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              </button>
             </div>
-            <button className="h-9 w-9 rounded-lg bg-white/20 flex items-center justify-center">
-              <Copy className="h-4 w-4" />
-            </button>
           </div>
+          <Gift className="h-20 w-20 opacity-80 hidden sm:block" />
         </div>
-        <Gift className="h-20 w-20 opacity-80 hidden sm:block" />
       </div>
-    </div>
 
-    <h2 className="font-display text-lg mb-3">Your Rewards</h2>
-    <div className="grid grid-cols-2 gap-3 mb-6">
-      <div className="lambo-card">
-        <p className="text-xs text-muted-foreground">Total Earnings</p>
-        <p className="font-display text-2xl mt-1">₹1,250</p>
-      </div>
-      <div className="lambo-card">
-        <p className="text-xs text-muted-foreground">Total Referrals</p>
-        <p className="font-display text-2xl mt-1">12</p>
-      </div>
-    </div>
-
-    <h2 className="font-display text-lg mb-3">Recent Rewards</h2>
-    <div className="space-y-3 mb-6">
-      {[
-        { d: "25 May 2024", v: 100 },
-        { d: "18 May 2024", v: 100 },
-      ].map((r) => (
-        <div key={r.d} className="lambo-card flex items-center gap-4">
-          <div className="h-10 w-10 rounded-xl bg-[hsl(var(--mint-soft))] flex items-center justify-center">
-            <Users className="h-4 w-4 text-[hsl(var(--mint))]" />
-          </div>
-          <div className="flex-1">
-            <p className="font-semibold text-sm">Referral Bonus</p>
-            <p className="text-xs text-muted-foreground">{r.d}</p>
-          </div>
-          <p className="font-display text-base text-[hsl(var(--mint))]">+₹{r.v}</p>
+      <h2 className="font-display text-lg mb-3">Your Rewards</h2>
+      <div className="grid grid-cols-2 gap-3 mb-6">
+        <div className="lambo-card">
+          <p className="text-xs text-muted-foreground">Total Earnings</p>
+          <p className="font-display text-2xl mt-1">₹1,250</p>
         </div>
-      ))}
-    </div>
+        <div className="lambo-card">
+          <p className="text-xs text-muted-foreground">Total Referrals</p>
+          <p className="font-display text-2xl mt-1">12</p>
+        </div>
+      </div>
 
-    <button className="w-full h-14 rounded-2xl bg-[hsl(var(--coral))] text-white font-semibold text-sm hover:opacity-90 transition">
-      Invite Now
-    </button>
-  </div>
-);
+      <h2 className="font-display text-lg mb-3">Recent Rewards</h2>
+      <div className="space-y-3 mb-6">
+        {[
+          { d: "25 May 2024", v: 100 },
+          { d: "18 May 2024", v: 100 },
+        ].map((r) => (
+          <div key={r.d} className="lambo-card flex items-center gap-4">
+            <div className="h-10 w-10 rounded-xl bg-[hsl(var(--mint-soft))] flex items-center justify-center">
+              <Users className="h-4 w-4 text-[hsl(var(--mint))]" />
+            </div>
+            <div className="flex-1">
+              <p className="font-semibold text-sm">Referral Bonus</p>
+              <p className="text-xs text-muted-foreground">{r.d}</p>
+            </div>
+            <p className="font-display text-base text-[hsl(var(--mint))]">+₹{r.v}</p>
+          </div>
+        ))}
+      </div>
+
+      <button
+        onClick={invite}
+        className="w-full h-14 rounded-2xl bg-[hsl(var(--coral))] text-white font-semibold text-sm hover:opacity-90 transition flex items-center justify-center gap-2"
+      >
+        <Share2 className="h-4 w-4" /> Invite Now
+      </button>
+    </div>
+  );
+};
 
 export default Rewards;
