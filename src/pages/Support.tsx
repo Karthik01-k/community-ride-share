@@ -12,6 +12,8 @@ const FAQS = [
   { q: "What if the driver doesn't show up?", a: "Use the SOS button on the Track Ride screen or contact support below — you'll get a full refund." },
 ];
 
+type ChatMsg = { id: number; from: "user" | "agent"; text: string };
+
 const Support = () => {
   const { toast } = useToast();
   const [open, setOpen] = useState<number | null>(0);
@@ -19,12 +21,34 @@ const Support = () => {
   const [userEmail, setUserEmail] = useState<string>("");
   const [userPhone, setUserPhone] = useState<string>("");
 
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatInput, setChatInput] = useState("");
+  const [chat, setChat] = useState<ChatMsg[]>([
+    { id: 1, from: "agent", text: "Hi 👋 I'm Riya from RideBuddy. How can I help today?" },
+  ]);
+  const chatEnd = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       setUserEmail(data.user?.email || "");
       setUserPhone(data.user?.phone || "");
     });
   }, []);
+
+  useEffect(() => {
+    chatEnd.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chat, chatOpen]);
+
+  const sendChat = () => {
+    const t = chatInput.trim();
+    if (!t) return;
+    const uid = Date.now();
+    setChat((c) => [...c, { id: uid, from: "user", text: t }]);
+    setChatInput("");
+    setTimeout(() => {
+      setChat((c) => [...c, { id: uid + 1, from: "agent", text: "Thanks — a support agent will jump in shortly. Meanwhile, could you share your ride ID?" }]);
+    }, 900);
+  };
 
   const send = () => {
     if (!msg.trim()) {
