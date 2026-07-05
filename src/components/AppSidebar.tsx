@@ -13,28 +13,29 @@ import {
 } from "@/components/ui/sidebar";
 
 const mainItems = [
-  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-  { title: "Book a Ride", url: "/find-rides", icon: Search },
-  { title: "Post a Ride", url: "/post-ride", icon: Plus },
-  { title: "My Rides", url: "/my-rides", icon: MapPin },
-  { title: "Track Ride", url: "/track", icon: MapPin },
+  { key: "nav.dashboard", url: "/dashboard", icon: LayoutDashboard },
+  { key: "nav.book",      url: "/find-rides", icon: Search },
+  { key: "nav.post",      url: "/post-ride", icon: Plus },
+  { key: "nav.myrides",   url: "/my-rides", icon: MapPin },
+  { key: "nav.track",     url: "/track", icon: MapPin },
 ];
 
 const secondaryItems = [
-  { title: "Payments", url: "/payment", icon: Wallet },
-  { title: "Rewards", url: "/rewards", icon: Gift },
-  { title: "Become Captain", url: "/become-captain", icon: Zap },
-  { title: "Profile", url: "/profile", icon: User },
+  { key: "nav.payments", url: "/payment", icon: Wallet },
+  { key: "nav.rewards",  url: "/rewards", icon: Gift },
+  { key: "nav.captain",  url: "/become-captain", icon: Zap },
+  { key: "nav.profile",  url: "/profile", icon: User },
 ];
 
 const supportItems = [
-  { title: "Settings", url: "/settings", icon: Settings },
-  { title: "Support", url: "/support", icon: LifeBuoy },
+  { key: "nav.settings", url: "/settings", icon: Settings },
+  { key: "nav.support",  url: "/support", icon: LifeBuoy },
 ];
 
 export function AppSidebar() {
   const { open } = useSidebar();
   const navigate = useNavigate();
+  const t = useT();
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
@@ -48,10 +49,29 @@ export function AppSidebar() {
         : "text-sidebar-foreground hover:bg-muted hover:text-foreground"
     }`;
 
+  const renderGroup = (label: string, items: typeof mainItems) => (
+    <SidebarGroup>
+      {open && <SidebarGroupLabel className="px-4 pt-2 text-[10px] tracking-widest text-muted-foreground">{label}</SidebarGroupLabel>}
+      <SidebarGroupContent className="px-2">
+        <SidebarMenu>
+          {items.map((item) => (
+            <SidebarMenuItem key={item.key}>
+              <SidebarMenuButton asChild className="rounded-xl h-auto p-0 hover:bg-transparent">
+                <NavLink to={item.url} className={linkCls}>
+                  <item.icon className="h-4 w-4 shrink-0" />
+                  {open && <span>{t(item.key)}</span>}
+                </NavLink>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  );
+
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
       <SidebarContent className="bg-sidebar">
-        {/* Brand */}
         <div className="px-4 py-5 flex items-center gap-3 border-b border-sidebar-border">
           <BrandLogo size="md" />
           {open && (
@@ -62,67 +82,17 @@ export function AppSidebar() {
           )}
         </div>
 
-        <SidebarGroup>
-          {open && <SidebarGroupLabel className="px-4 pt-4 text-[10px] tracking-widest text-muted-foreground">MAIN</SidebarGroupLabel>}
-          <SidebarGroupContent className="px-2">
-            <SidebarMenu>
-              {mainItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild className="rounded-xl h-auto p-0 hover:bg-transparent">
-                    <NavLink to={item.url} className={linkCls}>
-                      <item.icon className="h-4 w-4 shrink-0" />
-                      {open && <span>{item.title}</span>}
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          {open && <SidebarGroupLabel className="px-4 pt-2 text-[10px] tracking-widest text-muted-foreground">ACCOUNT</SidebarGroupLabel>}
-          <SidebarGroupContent className="px-2">
-            <SidebarMenu>
-              {secondaryItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild className="rounded-xl h-auto p-0 hover:bg-transparent">
-                    <NavLink to={item.url} className={linkCls}>
-                      <item.icon className="h-4 w-4 shrink-0" />
-                      {open && <span>{item.title}</span>}
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          {open && <SidebarGroupLabel className="px-4 pt-2 text-[10px] tracking-widest text-muted-foreground">HELP</SidebarGroupLabel>}
-          <SidebarGroupContent className="px-2">
-            <SidebarMenu>
-              {supportItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild className="rounded-xl h-auto p-0 hover:bg-transparent">
-                    <NavLink to={item.url} className={linkCls}>
-                      <item.icon className="h-4 w-4 shrink-0" />
-                      {open && <span>{item.title}</span>}
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {renderGroup("MAIN", mainItems)}
+        {renderGroup("ACCOUNT", secondaryItems)}
+        {renderGroup("HELP", supportItems)}
 
         <div className="mt-auto p-3 border-t border-sidebar-border">
           <button
             onClick={handleSignOut}
-            className="flex items-center gap-3 px-3 py-2.5 rounded-xl w-full text-sm font-medium text-[hsl(var(--destructive))] hover:bg-[hsl(0_84%_97%)] transition-colors"
+            className="flex items-center gap-3 px-3 py-2.5 rounded-xl w-full text-sm font-medium text-[hsl(var(--destructive))] hover:bg-[hsl(var(--destructive)/0.12)] transition-colors"
           >
             <LogOut className="h-4 w-4 shrink-0" />
-            {open && <span>Logout</span>}
+            {open && <span>{t("nav.logout")}</span>}
           </button>
         </div>
       </SidebarContent>
