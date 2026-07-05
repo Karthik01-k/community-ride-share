@@ -6,7 +6,7 @@ import {
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { useDarkMode, useLanguage, LANG_LABEL, Lang } from "@/hooks/useAppSettings";
+import { useDarkMode, useLanguage, useT, LANG_LABEL, Lang } from "@/hooks/useAppSettings";
 import { useState, useEffect } from "react";
 
 const Row = ({ icon: Icon, title, desc, children }: any) => (
@@ -29,6 +29,7 @@ const Settings = () => {
   const { toast } = useToast();
   const [dark, setDark] = useDarkMode();
   const [lang, setLang] = useLanguage();
+  const t = useT();
   const [notif, setNotif] = useState<boolean>(() => localStorage.getItem("rb.notif") !== "off");
 
   useEffect(() => {
@@ -47,18 +48,18 @@ const Settings = () => {
         <Link to="/dashboard" className="h-10 w-10 rounded-xl bg-card border border-border flex items-center justify-center">
           <ArrowLeft className="h-4 w-4" />
         </Link>
-        <h1 className="font-display text-2xl md:text-3xl">Settings</h1>
+        <h1 className="font-display text-2xl md:text-3xl">{t("s.title")}</h1>
       </div>
 
       <div className="lambo-card">
-        <p className="eyebrow mb-2">Preferences</p>
-        <Row icon={Bell} title="Push notifications" desc="Ride requests, updates, reminders">
+        <p className="eyebrow mb-2">{t("s.pref")}</p>
+        <Row icon={Bell} title={t("s.notif")} desc={t("s.notif.desc")}>
           <Switch checked={notif} onCheckedChange={(v) => { setNotif(v); toast({ title: v ? "Notifications on" : "Notifications off" }); }} />
         </Row>
-        <Row icon={Moon} title="Dark mode" desc={dark ? "On" : "Off"}>
+        <Row icon={Moon} title={t("s.dark")} desc={dark ? t("s.on") : t("s.off")}>
           <Switch checked={dark} onCheckedChange={(v) => { setDark(v); toast({ title: v ? "Dark mode enabled" : "Light mode enabled" }); }} />
         </Row>
-        <Row icon={Globe} title="Language" desc={LANG_LABEL[lang]}>
+        <Row icon={Globe} title={t("s.language")} desc={LANG_LABEL[lang]}>
           <Select value={lang} onValueChange={(v) => { setLang(v as Lang); toast({ title: `Language: ${LANG_LABEL[v as Lang]}` }); }}>
             <SelectTrigger className="w-[160px] h-9 rounded-xl">
               <SelectValue />
@@ -73,19 +74,19 @@ const Settings = () => {
       </div>
 
       <div className="lambo-card mt-6">
-        <p className="eyebrow mb-2">Account</p>
-        <Row icon={Shield} title="Privacy & security" desc="Manage data, blocked users">
-          <button onClick={() => navigate("/profile")} className="text-xs font-semibold text-[hsl(var(--primary))]">Open</button>
+        <p className="eyebrow mb-2">{t("s.account")}</p>
+        <Row icon={Shield} title={t("s.privacy")} desc={t("s.privacy.desc")}>
+          <button onClick={() => navigate("/profile")} className="text-xs font-semibold text-[hsl(var(--primary))]">{t("s.open")}</button>
         </Row>
-        <Row icon={LogOut} title="Sign out" desc="Log out of this device">
-          <button onClick={signOut} className="text-xs font-semibold text-[hsl(var(--primary))]">Sign out</button>
+        <Row icon={LogOut} title={t("s.signout")} desc={t("s.signout.desc")}>
+          <button onClick={signOut} className="text-xs font-semibold text-[hsl(var(--primary))]">{t("s.signout")}</button>
         </Row>
-        <Row icon={Trash2} title="Delete account" desc="Permanently remove your account">
+        <Row icon={Trash2} title={t("s.delete")} desc={t("s.delete.desc")}>
           <button
             onClick={() => toast({ title: "Contact support", description: "Reach us via the Support page to delete your account." })}
             className="text-xs font-semibold text-destructive"
           >
-            Request
+            {t("s.request")}
           </button>
         </Row>
       </div>
