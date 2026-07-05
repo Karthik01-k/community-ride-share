@@ -17,6 +17,8 @@ type ChatMsg = { id: number; from: "user" | "agent"; text: string };
 
 const Support = () => {
   const { toast } = useToast();
+  const t = useT();
+  const [lang] = useLanguage();
   const [open, setOpen] = useState<number | null>(0);
   const [msg, setMsg] = useState("");
   const [userEmail, setUserEmail] = useState<string>("");
@@ -24,6 +26,7 @@ const Support = () => {
 
   const [chatOpen, setChatOpen] = useState(false);
   const [chatInput, setChatInput] = useState("");
+  const [chatBusy, setChatBusy] = useState(false);
   const [chat, setChat] = useState<ChatMsg[]>([
     { id: 1, from: "agent", text: "Hi 👋 I'm Riya from RideBuddy. How can I help today?" },
   ]);
@@ -40,15 +43,31 @@ const Support = () => {
     chatEnd.current?.scrollIntoView({ behavior: "smooth" });
   }, [chat, chatOpen]);
 
-  const sendChat = () => {
-    const t = chatInput.trim();
-    if (!t) return;
+  const sendChat = async () => {
+    const text = chatInput.trim();
+    if (!text || chatBusy) return;
     const uid = Date.now();
-    setChat((c) => [...c, { id: uid, from: "user", text: t }]);
+    const nextHistory = [...chat, { id: uid, from: "user" as const, text }];
+    setChat(nextHistory);
     setChatInput("");
-    setTimeout(() => {
-      setChat((c) => [...c, { id: uid + 1, from: "agent", text: "Thanks — a support agent will jump in shortly. Meanwhile, could you share your ride ID?" }]);
-    }, 900);
+    setChatBusy(true);
+    try {
+      const payload = {
+        lang,
+        messages: nextHistory.map((m) => ({
+          role: m.from === "user" ? "user" : "assistant",
+          content: m.text,
+        })),
+      };
+      const { data, error } = await supabase.functions.invoke("support-chat", { body: payload });
+      if (error) throw error;
+      const reply = (data as any)?.reply || (data as any)?.error || "Sorry, I couldn't respond right now.";
+      setChat((c) => [...c, { id: uid + 1, from: "agent", text: reply }]);
+    } catch (e: any) {
+      setChat((c) => [...c, { id: uid + 1, from: "agent", text: "I'm having trouble reaching support right now. Please email support@ridebuddy.app." }]);
+    } finally {
+      setChatBusy(false);
+    }
   };
 
   const send = () => {
