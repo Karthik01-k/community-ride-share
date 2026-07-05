@@ -85,7 +85,7 @@ const Support = () => {
         <Link to="/dashboard" className="h-10 w-10 rounded-xl bg-white border border-border flex items-center justify-center">
           <ArrowLeft className="h-4 w-4" />
         </Link>
-        <h1 className="font-display text-2xl md:text-3xl">Help & Support</h1>
+        <h1 className="font-display text-2xl md:text-3xl">{t("sp.title")}</h1>
       </div>
 
       {/* Quick contact */}
@@ -95,7 +95,7 @@ const Support = () => {
             <Phone className="h-4 w-4 text-[hsl(var(--mint))]" />
           </div>
           <div className="min-w-0">
-            <p className="font-display text-sm">Call us</p>
+            <p className="font-display text-sm">{t("sp.call")}</p>
             <p className="text-xs text-muted-foreground">1800-000-000</p>
             {userPhone && <p className="text-[10px] text-muted-foreground mt-1 truncate">Your number: {userPhone}</p>}
           </div>
@@ -108,7 +108,7 @@ const Support = () => {
             <Mail className="h-4 w-4 text-[hsl(var(--primary))]" />
           </div>
           <div className="min-w-0">
-            <p className="font-display text-sm">Email</p>
+            <p className="font-display text-sm">{t("sp.email")}</p>
             <p className="text-xs text-muted-foreground truncate">support@ridebuddy.app</p>
             {userEmail && <p className="text-[10px] text-muted-foreground mt-1 truncate">Your email: {userEmail}</p>}
           </div>
@@ -122,8 +122,8 @@ const Support = () => {
             <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[hsl(var(--mint))] border-2 border-card" />
           </div>
           <div>
-            <p className="font-display text-sm">Live chat</p>
-            <p className="text-xs text-muted-foreground">Online now · avg reply 2 min</p>
+            <p className="font-display text-sm">{t("sp.chat")}</p>
+            <p className="text-xs text-muted-foreground">{t("sp.chat.status")}</p>
           </div>
         </button>
       </div>
@@ -132,7 +132,7 @@ const Support = () => {
       <div className="lambo-card">
         <div className="flex items-center gap-2 mb-4">
           <LifeBuoy className="h-4 w-4 text-[hsl(var(--primary))]" />
-          <p className="eyebrow">Frequently asked</p>
+          <p className="eyebrow">{t("sp.faq")}</p>
         </div>
         <div className="divide-y divide-border">
           {FAQS.map((f, i) => (
@@ -152,15 +152,15 @@ const Support = () => {
 
       {/* Message form */}
       <div className="lambo-card mt-6">
-        <p className="eyebrow mb-3">Send us a message</p>
+        <p className="eyebrow mb-3">{t("sp.msg")}</p>
         <textarea
           value={msg}
           onChange={(e) => setMsg(e.target.value)}
           rows={5}
-          placeholder="Describe your issue…"
-          className="w-full rounded-2xl border border-border bg-white p-4 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary))]"
+          placeholder={t("sp.msg.placeholder")}
+          className="w-full rounded-2xl border border-border bg-background p-4 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary))]"
         />
-        <button onClick={send} className="btn-primary mt-3">Send message</button>
+        <button onClick={send} className="btn-primary mt-3">{t("sp.send")}</button>
       </div>
 
       {/* Live chat floating button + panel */}
@@ -210,11 +210,16 @@ const Support = () => {
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && sendChat()}
-              placeholder="Type a message…"
-              className="flex-1 h-10 rounded-xl border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary))]"
+              placeholder={t("sp.type")}
+              disabled={chatBusy}
+              className="flex-1 h-10 rounded-xl border border-border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary))] disabled:opacity-60"
             />
-            <button onClick={sendChat} className="h-10 w-10 rounded-xl bg-[hsl(var(--primary))] text-white flex items-center justify-center hover:opacity-90 transition">
-              <Send className="h-4 w-4" />
+            <button
+              onClick={sendChat}
+              disabled={chatBusy || !chatInput.trim()}
+              className="h-10 w-10 rounded-xl bg-[hsl(var(--primary))] text-white flex items-center justify-center hover:opacity-90 transition disabled:opacity-50"
+            >
+              <Send className={`h-4 w-4 ${chatBusy ? "animate-pulse" : ""}`} />
             </button>
           </div>
         </div>
