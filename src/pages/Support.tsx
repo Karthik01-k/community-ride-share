@@ -93,15 +93,41 @@ const Support = () => {
         })),
       };
       const { data, error } = await supabase.functions.invoke("support-chat", { body: payload });
-      if (error) throw error;
-      const reply = (data as any)?.reply || (data as any)?.error || "Sorry, I couldn't respond right now.";
-      setChat((c) => [...c, { id: uid + 1, from: "agent", text: reply }]);
+
+      // Try to extract a JSON body even when Supabase returned a FunctionsHttpError
+      let body: any = data;
+      if (error && (error as any)?.context?.response) {
+        try { body = await (error as any).context.response.clone().json(); } catch { /* noop */ }
+      }
+      const rid: string | undefined = body?.request_id || body?.upstream_request_id;
+
+      if (error || body?.error) {
+        const errText = body?.error || (error as any)?.message || "Support is temporarily unavailable.";
+        setChat((c) => [...c, {
+          id: uid + 1,
+          from: "agent",
+          text: errText,
+          error: true,
+          requestId: rid,
+        }]);
+        setHealth("down");
+      } else {
+        const reply = body?.reply || "Sorry, I couldn't respond right now.";
+        setChat((c) => [...c, { id: uid + 1, from: "agent", text: reply }]);
+      }
     } catch (e: any) {
-      setChat((c) => [...c, { id: uid + 1, from: "agent", text: "I'm having trouble reaching support right now. Please email support@ridebuddy.app." }]);
+      setChat((c) => [...c, {
+        id: uid + 1,
+        from: "agent",
+        text: "I'm having trouble reaching support right now. Please email support@ridebuddy.app.",
+        error: true,
+      }]);
+      setHealth("down");
     } finally {
       setChatBusy(false);
     }
   };
+
 
   const send = () => {
     if (!msg.trim()) {
