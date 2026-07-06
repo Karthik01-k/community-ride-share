@@ -145,7 +145,24 @@ const Support = () => {
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <h1 className="font-display text-2xl md:text-3xl">{t("sp.title")}</h1>
+        <button
+          onClick={checkHealth}
+          title={healthId ? `Last health request: ${healthId}` : "Check support service"}
+          className={`ml-auto flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-full border transition ${
+            health === "ok"
+              ? "border-[hsl(var(--mint))]/40 bg-[hsl(var(--mint-soft))] text-[hsl(var(--mint))]"
+              : health === "down"
+              ? "border-destructive/40 bg-destructive/10 text-destructive"
+              : "border-border bg-muted text-muted-foreground"
+          }`}
+        >
+          <span className={`h-2 w-2 rounded-full ${
+            health === "ok" ? "bg-[hsl(var(--mint))]" : health === "down" ? "bg-destructive" : "bg-muted-foreground animate-pulse"
+          }`} />
+          {health === "ok" ? "Support online" : health === "down" ? "Support offline" : "Checking…"}
+        </button>
       </div>
+
 
       {/* Quick contact */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
@@ -252,17 +269,35 @@ const Support = () => {
           <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
             {chat.map((m) => (
               <div key={m.id} className={`flex ${m.from === "user" ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[80%] px-3 py-2 rounded-2xl text-sm ${
+                <div className={`max-w-[85%] px-3 py-2 rounded-2xl text-sm ${
                   m.from === "user"
                     ? "bg-[hsl(var(--primary))] text-white rounded-br-sm"
+                    : m.error
+                    ? "bg-destructive/10 text-foreground border border-destructive/30 rounded-bl-sm"
                     : "bg-muted text-foreground rounded-bl-sm"
                 }`}>
-                  {m.text}
+                  {m.error && (
+                    <div className="flex items-center gap-1.5 text-destructive text-[11px] font-medium mb-1">
+                      <AlertCircle className="h-3 w-3" /> Error
+                    </div>
+                  )}
+                  <div className="whitespace-pre-wrap break-words">{m.text}</div>
+                  {m.requestId && (
+                    <button
+                      onClick={() => copyId(m.requestId!)}
+                      className="mt-2 flex items-center gap-1.5 text-[10px] font-mono px-2 py-1 rounded-md bg-background border border-border hover:bg-muted transition w-full"
+                      title="Copy request ID"
+                    >
+                      {copiedId === m.requestId ? <Check className="h-3 w-3 text-[hsl(var(--mint))]" /> : <Copy className="h-3 w-3" />}
+                      <span className="truncate">{m.requestId}</span>
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
             <div ref={chatEnd} />
           </div>
+
 
           <div className="p-3 border-t border-border flex items-center gap-2">
             <input
