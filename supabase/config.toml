@@ -2,3 +2,7 @@ project_id = "cdnzitpufeygbfiotquk"
 
 [functions.support-chat]
 verify_jwt = false
+
+[functions.health-check]
+verify_jwt = false
+
