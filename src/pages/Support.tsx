@@ -35,16 +35,46 @@ const Support = () => {
   ]);
   const chatEnd = useRef<HTMLDivElement>(null);
 
+  const [health, setHealth] = useState<Health>("checking");
+  const [healthId, setHealthId] = useState<string>("");
+  const [copiedId, setCopiedId] = useState<string>("");
+
+  const checkHealth = useCallback(async () => {
+    setHealth("checking");
+    try {
+      const { data, error } = await supabase.functions.invoke("health-check", { body: {} });
+      const rid = (data as any)?.request_id || "";
+      setHealthId(rid);
+      if (error || !(data as any)?.ok) setHealth("down");
+      else setHealth("ok");
+    } catch {
+      setHealth("down");
+    }
+  }, []);
+
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       setUserEmail(data.user?.email || "");
       setUserPhone(data.user?.phone || "");
     });
-  }, []);
+    checkHealth();
+  }, [checkHealth]);
 
   useEffect(() => {
     chatEnd.current?.scrollIntoView({ behavior: "smooth" });
   }, [chat, chatOpen]);
+
+  const copyId = async (rid: string) => {
+    try {
+      await navigator.clipboard.writeText(rid);
+      setCopiedId(rid);
+      toast({ title: "Request ID copied" });
+      setTimeout(() => setCopiedId(""), 1500);
+    } catch {
+      toast({ title: "Copy failed", variant: "destructive" });
+    }
+  };
+
 
   const sendChat = async () => {
     const text = chatInput.trim();
