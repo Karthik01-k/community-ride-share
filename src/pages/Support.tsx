@@ -1,9 +1,10 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, LifeBuoy, Mail, MessageCircle, Phone, ChevronDown, Send, X } from "lucide-react";
+import { ArrowLeft, LifeBuoy, Mail, MessageCircle, Phone, ChevronDown, Send, X, Copy, Check, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useT, useLanguage } from "@/hooks/useAppSettings";
+
 
 const FAQS = [
   { q: "How is the fuel cost split?", a: "RideBuddy is non-commercial. The driver's estimated fuel cost is split equally between all confirmed travelers (including the driver). No surge, no commission." },
@@ -13,7 +14,9 @@ const FAQS = [
   { q: "What if the driver doesn't show up?", a: "Use the SOS button on the Track Ride screen or contact support below — you'll get a full refund." },
 ];
 
-type ChatMsg = { id: number; from: "user" | "agent"; text: string };
+type ChatMsg = { id: number; from: "user" | "agent"; text: string; error?: boolean; requestId?: string };
+type Health = "checking" | "ok" | "down";
+
 
 const Support = () => {
   const { toast } = useToast();
