@@ -1,9 +1,10 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, LifeBuoy, Mail, MessageCircle, Phone, ChevronDown, Send, X } from "lucide-react";
+import { ArrowLeft, LifeBuoy, Mail, MessageCircle, Phone, ChevronDown, Send, X, Copy, Check, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useT, useLanguage } from "@/hooks/useAppSettings";
+
 
 const FAQS = [
   { q: "How is the fuel cost split?", a: "RideBuddy is non-commercial. The driver's estimated fuel cost is split equally between all confirmed travelers (including the driver). No surge, no commission." },
@@ -13,7 +14,9 @@ const FAQS = [
   { q: "What if the driver doesn't show up?", a: "Use the SOS button on the Track Ride screen or contact support below — you'll get a full refund." },
 ];
 
-type ChatMsg = { id: number; from: "user" | "agent"; text: string };
+type ChatMsg = { id: number; from: "user" | "agent"; text: string; error?: boolean; requestId?: string };
+type Health = "checking" | "ok" | "down";
+
 
 const Support = () => {
   const { toast } = useToast();
@@ -32,16 +35,46 @@ const Support = () => {
   ]);
   const chatEnd = useRef<HTMLDivElement>(null);
 
+  const [health, setHealth] = useState<Health>("checking");
+  const [healthId, setHealthId] = useState<string>("");
+  const [copiedId, setCopiedId] = useState<string>("");
+
+  const checkHealth = useCallback(async () => {
+    setHealth("checking");
+    try {
+      const { data, error } = await supabase.functions.invoke("health-check", { body: {} });
+      const rid = (data as any)?.request_id || "";
+      setHealthId(rid);
+      if (error || !(data as any)?.ok) setHealth("down");
+      else setHealth("ok");
+    } catch {
+      setHealth("down");
+    }
+  }, []);
+
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       setUserEmail(data.user?.email || "");
       setUserPhone(data.user?.phone || "");
     });
-  }, []);
+    checkHealth();
+  }, [checkHealth]);
 
   useEffect(() => {
     chatEnd.current?.scrollIntoView({ behavior: "smooth" });
   }, [chat, chatOpen]);
+
+  const copyId = async (rid: string) => {
+    try {
+      await navigator.clipboard.writeText(rid);
+      setCopiedId(rid);
+      toast({ title: "Request ID copied" });
+      setTimeout(() => setCopiedId(""), 1500);
+    } catch {
+      toast({ title: "Copy failed", variant: "destructive" });
+    }
+  };
+
 
   const sendChat = async () => {
     const text = chatInput.trim();
@@ -60,15 +93,41 @@ const Support = () => {
         })),
       };
       const { data, error } = await supabase.functions.invoke("support-chat", { body: payload });
-      if (error) throw error;
-      const reply = (data as any)?.reply || (data as any)?.error || "Sorry, I couldn't respond right now.";
-      setChat((c) => [...c, { id: uid + 1, from: "agent", text: reply }]);
+
+      // Try to extract a JSON body even when Supabase returned a FunctionsHttpError
+      let body: any = data;
+      if (error && (error as any)?.context?.response) {
+        try { body = await (error as any).context.response.clone().json(); } catch { /* noop */ }
+      }
+      const rid: string | undefined = body?.request_id || body?.upstream_request_id;
+
+      if (error || body?.error) {
+        const errText = body?.error || (error as any)?.message || "Support is temporarily unavailable.";
+        setChat((c) => [...c, {
+          id: uid + 1,
+          from: "agent",
+          text: errText,
+          error: true,
+          requestId: rid,
+        }]);
+        setHealth("down");
+      } else {
+        const reply = body?.reply || "Sorry, I couldn't respond right now.";
+        setChat((c) => [...c, { id: uid + 1, from: "agent", text: reply }]);
+      }
     } catch (e: any) {
-      setChat((c) => [...c, { id: uid + 1, from: "agent", text: "I'm having trouble reaching support right now. Please email support@ridebuddy.app." }]);
+      setChat((c) => [...c, {
+        id: uid + 1,
+        from: "agent",
+        text: "I'm having trouble reaching support right now. Please email support@ridebuddy.app.",
+        error: true,
+      }]);
+      setHealth("down");
     } finally {
       setChatBusy(false);
     }
   };
+
 
   const send = () => {
     if (!msg.trim()) {
@@ -86,7 +145,24 @@ const Support = () => {
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <h1 className="font-display text-2xl md:text-3xl">{t("sp.title")}</h1>
+        <button
+          onClick={checkHealth}
+          title={healthId ? `Last health request: ${healthId}` : "Check support service"}
+          className={`ml-auto flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-full border transition ${
+            health === "ok"
+              ? "border-[hsl(var(--mint))]/40 bg-[hsl(var(--mint-soft))] text-[hsl(var(--mint))]"
+              : health === "down"
+              ? "border-destructive/40 bg-destructive/10 text-destructive"
+              : "border-border bg-muted text-muted-foreground"
+          }`}
+        >
+          <span className={`h-2 w-2 rounded-full ${
+            health === "ok" ? "bg-[hsl(var(--mint))]" : health === "down" ? "bg-destructive" : "bg-muted-foreground animate-pulse"
+          }`} />
+          {health === "ok" ? "Support online" : health === "down" ? "Support offline" : "Checking…"}
+        </button>
       </div>
+
 
       {/* Quick contact */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
@@ -193,17 +269,35 @@ const Support = () => {
           <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
             {chat.map((m) => (
               <div key={m.id} className={`flex ${m.from === "user" ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[80%] px-3 py-2 rounded-2xl text-sm ${
+                <div className={`max-w-[85%] px-3 py-2 rounded-2xl text-sm ${
                   m.from === "user"
                     ? "bg-[hsl(var(--primary))] text-white rounded-br-sm"
+                    : m.error
+                    ? "bg-destructive/10 text-foreground border border-destructive/30 rounded-bl-sm"
                     : "bg-muted text-foreground rounded-bl-sm"
                 }`}>
-                  {m.text}
+                  {m.error && (
+                    <div className="flex items-center gap-1.5 text-destructive text-[11px] font-medium mb-1">
+                      <AlertCircle className="h-3 w-3" /> Error
+                    </div>
+                  )}
+                  <div className="whitespace-pre-wrap break-words">{m.text}</div>
+                  {m.requestId && (
+                    <button
+                      onClick={() => copyId(m.requestId!)}
+                      className="mt-2 flex items-center gap-1.5 text-[10px] font-mono px-2 py-1 rounded-md bg-background border border-border hover:bg-muted transition w-full"
+                      title="Copy request ID"
+                    >
+                      {copiedId === m.requestId ? <Check className="h-3 w-3 text-[hsl(var(--mint))]" /> : <Copy className="h-3 w-3" />}
+                      <span className="truncate">{m.requestId}</span>
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
             <div ref={chatEnd} />
           </div>
+
 
           <div className="p-3 border-t border-border flex items-center gap-2">
             <input

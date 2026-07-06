@@ -6,13 +6,22 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+const json = (status: number, body: Record<string, unknown>) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const request_id = crypto.randomUUID();
 
   try {
     const { messages, lang } = await req.json();
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("Missing LOVABLE_API_KEY");
+    if (!LOVABLE_API_KEY) {
+      return json(500, { error: "Missing LOVABLE_API_KEY on server", request_id });
+    }
 
     const systemPrompt =
       `You are Riya, a friendly support agent for RideBuddy, a non-commercial ride-sharing app in India ` +
@@ -32,30 +41,24 @@ Deno.serve(async (req) => {
       }),
     });
 
-    if (res.status === 429) {
-      return new Response(JSON.stringify({ error: "Rate limit — try again in a moment." }), {
-        status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-    if (res.status === 402) {
-      return new Response(JSON.stringify({ error: "AI credits exhausted. Please add credits." }), {
-        status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
     if (!res.ok) {
-      const errTxt = await res.text();
-      throw new Error(`AI gateway error ${res.status}: ${errTxt}`);
+      const raw = await res.text();
+      let upstream_request_id: string | undefined;
+      try { upstream_request_id = JSON.parse(raw)?.request_id; } catch { /* noop */ }
+      const msg = res.status === 429
+        ? "Rate limit — please retry in a moment."
+        : res.status === 402
+        ? "AI credits exhausted. Please add credits."
+        : `AI gateway error ${res.status}`;
+      console.error(`[support-chat ${request_id}] ${msg}: ${raw}`);
+      return json(res.status, { error: msg, request_id, upstream_request_id, upstream_status: res.status });
     }
 
     const data = await res.json();
     const reply = data?.choices?.[0]?.message?.content ?? "I'm here — could you say a bit more?";
-    return new Response(JSON.stringify({ reply }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return json(200, { reply, request_id });
   } catch (e) {
-    console.error("support-chat error", e);
-    return new Response(JSON.stringify({ error: (e as Error).message }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    console.error(`[support-chat ${request_id}] error`, e);
+    return json(500, { error: (e as Error).message, request_id });
   }
 });
