@@ -1,43 +1,56 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
 import { BrandLogo } from "@/components/BrandLogo";
-import { Bell, Search, LayoutDashboard, MapPin, Plus, Wallet, Gift, Zap, User, Settings as SettingsIcon, LifeBuoy, Check, Sun, Moon } from "lucide-react";
+import {
+  Bell, Search, LayoutDashboard, MapPin, Plus, Wallet, Gift,
+  User, Settings as SettingsIcon, LifeBuoy, Check, Sun, Moon, Navigation, ShieldCheck,
+  type LucideIcon,
+} from "lucide-react";
 import {
   CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useDarkMode } from "@/hooks/useAppSettings";
+import { useAuth } from "@/hooks/useAuth";
+import { api } from "@/lib/api";
+import type { AppRole } from "@/lib/roleAccess";
 
 interface AppLayoutProps {
   children: React.ReactNode;
 }
 
-const NAV = [
-  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-  { title: "Book a Ride", url: "/find-rides", icon: Search },
-  { title: "Post a Ride", url: "/post-ride", icon: Plus },
-  { title: "My Rides", url: "/my-rides", icon: MapPin },
-  { title: "Track Ride", url: "/track", icon: MapPin },
-  { title: "Payments", url: "/payment", icon: Wallet },
-  { title: "Rewards", url: "/rewards", icon: Gift },
-  { title: "Become Captain", url: "/become-captain", icon: Zap },
-  { title: "Profile", url: "/profile", icon: User },
-  { title: "Settings", url: "/settings", icon: SettingsIcon },
-  { title: "Support", url: "/support", icon: LifeBuoy },
+type QuickNavItem = { title: string; url: string; icon: LucideIcon; roles: AppRole[] };
+
+const NAV: QuickNavItem[] = [
+  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard, roles: ["driver", "passenger"] },
+  { title: "Book a Ride", url: "/find-rides", icon: Search, roles: ["passenger"] },
+  { title: "Post a Ride", url: "/post-ride", icon: Plus, roles: ["driver"] },
+  { title: "My Rides", url: "/my-rides", icon: MapPin, roles: ["driver", "passenger"] },
+  { title: "Track Ride", url: "/track", icon: Navigation, roles: ["passenger"] },
+  { title: "Payments", url: "/payment", icon: Wallet, roles: ["passenger"] },
+  { title: "Rewards", url: "/rewards", icon: Gift, roles: ["passenger"] },
+  { title: "Admin Panel", url: "/admin", icon: ShieldCheck, roles: ["admin"] },
+  { title: "Profile", url: "/profile", icon: User, roles: ["admin", "driver", "passenger"] },
+  { title: "Settings", url: "/settings", icon: SettingsIcon, roles: ["admin", "driver", "passenger"] },
+  { title: "Support", url: "/support", icon: LifeBuoy, roles: ["admin", "driver", "passenger"] },
 ];
 
-const MOCK_NOTIFS = [
-  { id: 1, title: "Booking confirmed", desc: "Your seat on Bengaluru → Mysuru is confirmed.", time: "2m", unread: true },
-  { id: 2, title: "New ride request", desc: "Ravi requested to join your ride tomorrow.", time: "1h", unread: true },
-  { id: 3, title: "Payment received", desc: "₹450 credited to your wallet.", time: "5h", unread: false },
-];
+interface NotifItem {
+  id: string;
+  title: string;
+  desc: string;
+  time: string;
+  unread: boolean;
+}
 
 export function AppLayout({ children }: AppLayoutProps) {
   const navigate = useNavigate();
+  const { user, isAuthenticated } = useAuth();
+  const visibleNav = NAV.filter((item) => user && item.roles.includes(user.role));
   const [searchOpen, setSearchOpen] = useState(false);
-  const [notifs, setNotifs] = useState(MOCK_NOTIFS);
+  const [notifs, setNotifs] = useState<NotifItem[]>([]);
   const [dark, setDark] = useDarkMode();
   const unread = notifs.filter((n) => n.unread).length;
 
@@ -51,6 +64,23 @@ export function AppLayout({ children }: AppLayoutProps) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setNotifs([]);
+      return;
+    }
+    api.notifications()
+      .then((items) =>
+        setNotifs(
+          items.map((n) => ({
+            ...n,
+            time: new Date(n.time).toLocaleDateString("en-IN", { day: "numeric", month: "short" }),
+          }))
+        )
+      )
+      .catch(() => setNotifs([]));
+  }, [isAuthenticated]);
 
   const go = (url: string) => {
     setSearchOpen(false);
@@ -66,10 +96,20 @@ export function AppLayout({ children }: AppLayoutProps) {
           <header className="h-16 border-b border-border flex items-center justify-between px-4 sm:px-6 sticky top-0 bg-background/90 backdrop-blur z-20">
             <div className="flex items-center gap-3">
               <SidebarTrigger className="text-foreground" />
-              <BrandLogo size="sm" />
+              <BrandLogo size="sm" showWordmark />
             </div>
 
             <div className="flex items-center gap-2">
+              <button
+                onClick={() => setSearchOpen(true)}
+                aria-label="Quick search"
+                className="hidden sm:flex items-center gap-2 h-9 px-3 rounded-xl border border-border bg-card text-xs text-muted-foreground hover:text-foreground hover:border-[hsl(var(--primary))] transition-colors"
+              >
+                <Search className="h-3.5 w-3.5" />
+                <span>Quick jump…</span>
+                <kbd className="text-[10px] px-1.5 py-0.5 rounded bg-muted font-mono">⌘K</kbd>
+              </button>
+
               <button
                 onClick={() => setDark(!dark)}
                 aria-label="Toggle theme"
@@ -77,13 +117,6 @@ export function AppLayout({ children }: AppLayoutProps) {
                 className="h-10 w-10 flex items-center justify-center rounded-xl text-foreground hover:bg-muted transition-colors"
               >
                 {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-              </button>
-              <button
-                onClick={() => setSearchOpen(true)}
-                aria-label="Search"
-                className="h-10 w-10 flex items-center justify-center rounded-xl text-foreground hover:bg-muted transition-colors"
-              >
-                <Search className="h-4 w-4" />
               </button>
 
               <Popover>
@@ -103,12 +136,14 @@ export function AppLayout({ children }: AppLayoutProps) {
                 <PopoverContent align="end" className="w-80 p-0 rounded-2xl overflow-hidden">
                   <div className="flex items-center justify-between px-4 py-3 border-b border-border">
                     <p className="font-display text-sm">Notifications</p>
-                    <button
-                      onClick={() => setNotifs((prev) => prev.map((n) => ({ ...n, unread: false })))}
-                      className="text-xs font-semibold text-[hsl(var(--primary))] hover:underline flex items-center gap-1"
-                    >
-                      <Check className="h-3 w-3" /> Mark all read
-                    </button>
+                    {notifs.length > 0 && (
+                      <button
+                        onClick={() => setNotifs((prev) => prev.map((n) => ({ ...n, unread: false })))}
+                        className="text-xs font-semibold text-[hsl(var(--primary))] hover:underline flex items-center gap-1"
+                      >
+                        <Check className="h-3 w-3" /> Mark read
+                      </button>
+                    )}
                   </div>
                   <div className="max-h-80 overflow-y-auto">
                     {notifs.length === 0 ? (
@@ -125,6 +160,22 @@ export function AppLayout({ children }: AppLayoutProps) {
                   </div>
                 </PopoverContent>
               </Popover>
+
+              {isAuthenticated && user ? (
+                <Link
+                  to="/profile"
+                  className="h-9 px-2.5 rounded-xl bg-[hsl(var(--indigo-soft))] text-[hsl(var(--primary))] flex items-center gap-2 text-xs font-semibold hover:opacity-90 transition-opacity"
+                >
+                  <span className="h-6 w-6 rounded-lg bg-[hsl(var(--primary))] text-white flex items-center justify-center text-[11px] font-bold">
+                    {user.name.slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="hidden md:inline max-w-[100px] truncate">{user.name.split(" ")[0]}</span>
+                </Link>
+              ) : (
+                <Link to="/auth" className="btn-primary py-2 px-4 text-xs rounded-xl">
+                  Sign In
+                </Link>
+              )}
             </div>
           </header>
 
@@ -136,7 +187,7 @@ export function AppLayout({ children }: AppLayoutProps) {
           <CommandList>
             <CommandEmpty>No results found.</CommandEmpty>
             <CommandGroup heading="Navigate">
-              {NAV.map((n) => (
+              {visibleNav.map((n) => (
                 <CommandItem key={n.url} value={n.title} onSelect={() => go(n.url)}>
                   <n.icon className="mr-2 h-4 w-4" />
                   {n.title}

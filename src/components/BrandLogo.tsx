@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import logoAsset from "@/assets/ridebuddy-logo.png.asset.json";
+import { Zap } from "lucide-react";
 
 interface BrandLogoProps {
   size?: "sm" | "md";
@@ -23,21 +23,19 @@ export function BrandLogo({ size = "md", className = "", showWordmark = false }:
     navigate("/#hero");
   };
 
-  const h = size === "sm" ? "h-8" : "h-10";
+  const dim = size === "sm" ? "h-8 w-8 rounded-xl" : "h-10 w-10 rounded-2xl";
+  const iconDim = size === "sm" ? "h-4 w-4" : "h-5 w-5";
 
   return (
     <a
       href="/#hero"
       onClick={handleClick}
-      aria-label="RideBuddy — go to hero"
-      className={`inline-flex items-center gap-2 shrink-0 rounded-xl hover:opacity-80 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))] ${className}`}
+      aria-label="RideBuddy — home"
+      className={`inline-flex items-center gap-2.5 shrink-0 rounded-xl hover:opacity-90 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--primary))] ${className}`}
     >
-      <img
-        src={logoAsset.url}
-        alt="RideBuddy"
-        className={`${h} w-auto object-contain`}
-        draggable={false}
-      />
+      <div className={`${dim} bg-[hsl(var(--primary))] text-white flex items-center justify-center shadow-sm`}>
+        <Zap className={iconDim} strokeWidth={2.5} />
+      </div>
       {showWordmark && (
         <span className="font-display text-base text-foreground leading-none hidden sm:inline">
           RideBuddy

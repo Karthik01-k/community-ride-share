@@ -4,7 +4,7 @@ import { Switch } from "@/components/ui/switch";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { useDarkMode, useLanguage, useT, LANG_LABEL, Lang } from "@/hooks/useAppSettings";
 import { useState, useEffect } from "react";
@@ -27,6 +27,7 @@ const Row = ({ icon: Icon, title, desc, children }: any) => (
 const Settings = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { logout } = useAuth();
   const [dark, setDark] = useDarkMode();
   const [lang, setLang] = useLanguage();
   const t = useT();
@@ -36,8 +37,8 @@ const Settings = () => {
     localStorage.setItem("rb.notif", notif ? "on" : "off");
   }, [notif]);
 
-  const signOut = async () => {
-    await supabase.auth.signOut();
+  const signOut = () => {
+    logout();
     toast({ title: "Signed out" });
     navigate("/auth");
   };
@@ -48,7 +49,7 @@ const Settings = () => {
         <Link to="/dashboard" className="h-10 w-10 rounded-xl bg-card border border-border flex items-center justify-center">
           <ArrowLeft className="h-4 w-4" />
         </Link>
-        <h1 className="font-display text-2xl md:text-3xl">{t("s.title")}</h1>
+        <h1 className="font-display text-2xl md:text-3xl text-foreground">{t("s.title")}</h1>
       </div>
 
       <div className="lambo-card">

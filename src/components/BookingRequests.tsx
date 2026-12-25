@@ -1,86 +1,111 @@
 import { useState } from "react";
 import { ArrowRight, Check, MapPin, Star, User, X } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 
 interface BookingRequest {
-  id: string; seats_requested: number;
-  pickup_location: string; drop_location: string;
+  id: string;
+  seats_requested: number;
+  pickup_location: string;
+  drop_location: string;
   status: string;
-  passenger: { name: string; rating: number };
+  cost_contribution?: number;
+  passenger?: { name: string; rating: number };
 }
+
 interface BookingRequestsProps {
   tripId: string;
   bookings: BookingRequest[];
   onUpdate: () => void;
 }
 
-export const BookingRequests = ({ tripId, bookings, onUpdate }: BookingRequestsProps) => {
+export const BookingRequests = ({ bookings, onUpdate }: BookingRequestsProps) => {
   const { toast } = useToast();
   const [processing, setProcessing] = useState<string | null>(null);
 
-  const handleAccept = async (bookingId: string, seats: number) => {
+  const handleAccept = async (bookingId: string) => {
     setProcessing(bookingId);
     try {
-      const { error: e1 } = await supabase.from("bookings").update({ status: "confirmed" }).eq("id", bookingId);
-      if (e1) throw e1;
-      const { data: trip } = await supabase.from("trips").select("seats_available").eq("id", tripId).single();
-      if (trip) {
-        const { error: e2 } = await supabase.from("trips").update({ seats_available: trip.seats_available - seats }).eq("id", tripId);
-        if (e2) throw e2;
-      }
-      toast({ title: "Booking confirmed" });
+      await api.bookings.approve(bookingId);
+      toast({
+        title: "Booking approved",
+        description: "Seats locked atomically. Waiting for passenger payment.",
+      });
       onUpdate();
     } catch (e: any) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
-    } finally { setProcessing(null); }
+      toast({ title: "Could not approve", description: e.message, variant: "destructive" });
+    } finally {
+      setProcessing(null);
+    }
   };
 
   const handleReject = async (bookingId: string) => {
     setProcessing(bookingId);
     try {
-      const { error } = await supabase.from("bookings").update({ status: "cancelled" }).eq("id", bookingId);
-      if (error) throw error;
+      await api.bookings.reject(bookingId);
       toast({ title: "Booking rejected" });
       onUpdate();
     } catch (e: any) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
-    } finally { setProcessing(null); }
+      toast({ title: "Could not reject", description: e.message, variant: "destructive" });
+    } finally {
+      setProcessing(null);
+    }
   };
 
-  const pending = bookings.filter((b) => b.status === "pending");
+  const pending = bookings.filter((b) =>
+    ["pending", "pending_driver_approval"].includes(b.status)
+  );
   if (pending.length === 0) return null;
 
   return (
-    <div className="theme-also bg-[hsl(332_38%_98%)] rounded-2xl p-6 border border-black/10">
-      <p className="font-mono-label text-xs text-black mb-4">— {pending.length} PENDING REQUEST{pending.length > 1 ? "S" : ""}</p>
+    <div className="rounded-2xl bg-[hsl(var(--indigo-soft))]/50 border border-[hsl(var(--primary))]/20 p-5">
+      <p className="text-xs font-semibold uppercase tracking-wider text-[hsl(var(--primary))] mb-3">
+        {pending.length} Pending Request{pending.length > 1 ? "s" : ""}
+      </p>
       <div className="space-y-3">
         {pending.map((b) => (
-          <div key={b.id} className="bg-white rounded-xl border border-black/10 p-5 flex items-start justify-between gap-4 flex-wrap shadow-plum-hard">
-            <div className="flex-1 min-w-[220px]">
-              <div className="flex items-center gap-2 mb-2 text-black">
-                <User className="h-4 w-4" />
-                <span className="font-sans text-base font-medium tracking-tight">{b.passenger.name}</span>
-                <span className="inline-flex items-center gap-1 font-mono-label text-[10px] px-2 py-0.5 rounded-full bg-[hsl(268_96%_72%)] text-black">
-                  <Star className="h-2.5 w-2.5 fill-current" /> {b.passenger.rating.toFixed(1)}
+          <div
+            key={b.id}
+            className="bg-card rounded-xl border border-border p-4 flex items-center justify-between gap-4 flex-wrap"
+          >
+            <div className="flex-1 min-w-[200px]">
+              <div className="flex items-center gap-2 mb-1.5">
+                <div className="h-8 w-8 rounded-full bg-[hsl(var(--indigo-soft))] flex items-center justify-center">
+                  <User className="h-4 w-4 text-[hsl(var(--primary))]" />
+                </div>
+                <span className="font-semibold text-sm text-foreground">
+                  {b.passenger?.name || "Passenger"}
+                </span>
+                <span className="chip text-[10px]">
+                  <Star className="h-2.5 w-2.5 text-[hsl(var(--amber))] fill-current" />{" "}
+                  {(b.passenger?.rating ?? 5).toFixed(1)}
                 </span>
               </div>
-              <div className="flex items-center gap-2 text-sm text-black/60 mb-2">
-                <MapPin className="h-3 w-3" />
-                <span>{b.pickup_location}</span>
-                <ArrowRight className="h-3 w-3" />
-                <span>{b.drop_location}</span>
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <MapPin className="h-3 w-3 shrink-0" />
+                <span className="truncate">{b.pickup_location}</span>
+                <ArrowRight className="h-3 w-3 shrink-0" />
+                <span className="truncate">{b.drop_location}</span>
               </div>
-              <span className="font-mono-label text-[10px] text-black/60">{b.seats_requested} SEAT(S) REQUESTED</span>
+              <p className="text-xs font-medium text-foreground mt-1.5">
+                {b.seats_requested} seat(s)
+                {b.cost_contribution ? ` · Est. ₹${b.cost_contribution}` : ""}
+              </p>
             </div>
             <div className="flex gap-2">
-              <button onClick={() => handleAccept(b.id, b.seats_requested)} disabled={processing === b.id}
-                      className="btn-lilac px-5 py-3 disabled:opacity-50">
-                <Check className="h-4 w-4" /> ACCEPT
+              <button
+                onClick={() => handleAccept(b.id)}
+                disabled={processing === b.id}
+                className="btn-mint py-2 px-4 text-xs rounded-xl disabled:opacity-50"
+              >
+                <Check className="h-3.5 w-3.5" /> Approve
               </button>
-              <button onClick={() => handleReject(b.id)} disabled={processing === b.id}
-                      className="btn-obsidian px-5 py-3 disabled:opacity-50">
-                <X className="h-4 w-4" /> REJECT
+              <button
+                onClick={() => handleReject(b.id)}
+                disabled={processing === b.id}
+                className="btn-outline-soft py-2 px-4 text-xs rounded-xl text-destructive hover:border-destructive hover:text-destructive disabled:opacity-50"
+              >
+                <X className="h-3.5 w-3.5" /> Reject
               </button>
             </div>
           </div>
