@@ -1,134 +1,160 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { MapPin, Navigation } from "lucide-react";
 
 interface RouteMapProps {
   origin: { lat: number; lng: number };
   destination: { lat: number; lng: number };
   polyline?: string;
+  startLabel?: string;
+  endLabel?: string;
   className?: string;
 }
 
-// Lamborghini-inspired dark map style: deep carbon black surfaces,
-// muted steel labels, giallo (yellow) accents on roads.
-const LAMBO_MAP_STYLES: google.maps.MapTypeStyle[] = [
-  { elementType: "geometry", stylers: [{ color: "#0a0a0b" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#0a0a0b" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#8a8a8f" }] },
-  { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
+const MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 
-  { featureType: "administrative", elementType: "geometry", stylers: [{ color: "#1a1a1d" }] },
-  { featureType: "administrative.country", elementType: "labels.text.fill", stylers: [{ color: "#c8c8cc" }] },
-  { featureType: "administrative.locality", elementType: "labels.text.fill", stylers: [{ color: "#b5b5ba" }] },
-
-  { featureType: "poi", stylers: [{ visibility: "off" }] },
-  { featureType: "poi.park", elementType: "geometry", stylers: [{ color: "#121417" }] },
-  { featureType: "poi.park", elementType: "labels.text.fill", stylers: [{ color: "#4a4a50" }] },
-
-  { featureType: "road", elementType: "geometry", stylers: [{ color: "#1e1e22" }] },
-  { featureType: "road", elementType: "geometry.stroke", stylers: [{ color: "#000000" }] },
-  { featureType: "road", elementType: "labels.text.fill", stylers: [{ color: "#7a7a80" }] },
-  { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#2a2a2e" }] },
-  { featureType: "road.highway", elementType: "geometry.stroke", stylers: [{ color: "#facc15" }] },
-  { featureType: "road.highway", elementType: "labels.text.fill", stylers: [{ color: "#facc15" }] },
-  { featureType: "road.arterial", elementType: "geometry", stylers: [{ color: "#232327" }] },
-
-  { featureType: "transit", stylers: [{ visibility: "off" }] },
-
-  { featureType: "water", elementType: "geometry", stylers: [{ color: "#050506" }] },
-  { featureType: "water", elementType: "labels.text.fill", stylers: [{ color: "#3a3a40" }] },
-];
-
-export const RouteMap = ({ origin, destination, polyline, className }: RouteMapProps) => {
+export const RouteMap = ({
+  origin,
+  destination,
+  polyline,
+  startLabel = "Pickup",
+  endLabel = "Drop",
+  className,
+}: RouteMapProps) => {
   const mapRef = useRef<HTMLDivElement>(null);
-  const mapInstanceRef = useRef<google.maps.Map | null>(null);
+  const [fallback, setFallback] = useState(!MAPS_KEY);
 
   useEffect(() => {
+    if (!MAPS_KEY || !mapRef.current) {
+      setFallback(true);
+      return;
+    }
+
     const initMap = () => {
-      if (!window.google || !mapRef.current) {
-        const script = document.createElement('script');
-        script.src = `https://maps.googleapis.com/maps/api/js?key=${import.meta.env.VITE_GOOGLE_MAPS_API_KEY}&libraries=geometry`;
-        script.async = true;
-        script.onload = () => initMap();
-        document.head.appendChild(script);
+      if (!window.google?.maps || !mapRef.current) {
+        const existing = document.querySelector("script[data-gmaps='true']");
+        if (!existing) {
+          const script = document.createElement("script");
+          script.src = `https://maps.googleapis.com/maps/api/js?key=${MAPS_KEY}&libraries=geometry,places`;
+          script.async = true;
+          script.dataset.gmaps = "true";
+          script.onload = () => initMap();
+          script.onerror = () => setFallback(true);
+          document.head.appendChild(script);
+        }
         return;
       }
 
       const map = new google.maps.Map(mapRef.current, {
         center: origin,
-        zoom: 10,
-        backgroundColor: "#0a0a0b",
+        zoom: 11,
         disableDefaultUI: false,
         zoomControl: true,
         streetViewControl: false,
         mapTypeControl: false,
         fullscreenControl: false,
-        styles: LAMBO_MAP_STYLES,
-      });
-
-      mapInstanceRef.current = map;
-
-      // Custom SVG markers matching brand palette
-      const markerIcon = (fill: string, stroke: string) => ({
-        path: google.maps.SymbolPath.CIRCLE,
-        scale: 9,
-        fillColor: fill,
-        fillOpacity: 1,
-        strokeColor: stroke,
-        strokeWeight: 3,
       });
 
       new google.maps.Marker({
         position: origin,
         map,
-        title: "Start",
-        icon: markerIcon("#22c55e", "#0a0a0b"),
+        title: startLabel,
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          scale: 8,
+          fillColor: "#22c55e",
+          fillOpacity: 1,
+          strokeColor: "#ffffff",
+          strokeWeight: 2,
+        },
       });
 
       new google.maps.Marker({
         position: destination,
         map,
-        title: "End",
-        icon: markerIcon("#facc15", "#0a0a0b"),
+        title: endLabel,
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          scale: 8,
+          fillColor: "#ef4444",
+          fillOpacity: 1,
+          strokeColor: "#ffffff",
+          strokeWeight: 2,
+        },
       });
 
-      if (polyline) {
-        const decodedPath = google.maps.geometry.encoding.decodePath(polyline);
-
-        // Casing (dark outline) for contrast
+      const bounds = new google.maps.LatLngBounds();
+      if (polyline && google.maps.geometry?.encoding) {
+        const path = google.maps.geometry.encoding.decodePath(polyline);
         new google.maps.Polyline({
-          path: decodedPath,
+          path,
           geodesic: true,
-          strokeColor: "#000000",
-          strokeOpacity: 1,
-          strokeWeight: 7,
-        }).setMap(map);
-
-        // Giallo route line
-        new google.maps.Polyline({
-          path: decodedPath,
-          geodesic: true,
-          strokeColor: "#facc15",
-          strokeOpacity: 1,
+          strokeColor: "#4f46e5",
+          strokeOpacity: 0.9,
           strokeWeight: 4,
         }).setMap(map);
-
-        const bounds = new google.maps.LatLngBounds();
-        decodedPath.forEach((point) => bounds.extend(point));
-        map.fitBounds(bounds, 48);
+        path.forEach((p) => bounds.extend(p));
       } else {
-        const bounds = new google.maps.LatLngBounds();
+        new google.maps.Polyline({
+          path: [origin, destination],
+          geodesic: true,
+          strokeColor: "#4f46e5",
+          strokeOpacity: 0.85,
+          strokeWeight: 4,
+        }).setMap(map);
         bounds.extend(origin);
         bounds.extend(destination);
-        map.fitBounds(bounds, 48);
       }
+      map.fitBounds(bounds, 48);
     };
 
     initMap();
-  }, [origin, destination, polyline]);
+  }, [origin, destination, polyline, startLabel, endLabel]);
+
+  if (fallback) {
+    return (
+      <div
+        className={
+          className ||
+          "w-full h-[260px] rounded-2xl bg-[hsl(var(--indigo-soft))]/50 border border-border flex flex-col items-center justify-center p-6 text-center relative overflow-hidden"
+        }
+      >
+        <div className="flex items-center gap-4 max-w-md w-full justify-between relative z-10">
+          <div className="flex flex-col items-center gap-1.5 min-w-0 flex-1">
+            <div className="h-10 w-10 rounded-full bg-[hsl(var(--mint-soft))] flex items-center justify-center border border-[hsl(var(--mint))]/30">
+              <MapPin className="h-5 w-5 text-[hsl(var(--mint))]" />
+            </div>
+            <p className="text-xs font-semibold text-foreground truncate max-w-full">{startLabel}</p>
+            <p className="text-[10px] text-muted-foreground font-mono">
+              {origin.lat.toFixed(3)}, {origin.lng.toFixed(3)}
+            </p>
+          </div>
+
+          <div className="flex-1 flex items-center px-2">
+            <div className="h-0.5 w-full border-t-2 border-dashed border-[hsl(var(--primary))]" />
+            <Navigation className="h-4 w-4 text-[hsl(var(--primary))] shrink-0 rotate-90 -ml-1" />
+          </div>
+
+          <div className="flex flex-col items-center gap-1.5 min-w-0 flex-1">
+            <div className="h-10 w-10 rounded-full bg-[hsl(var(--coral))]/15 flex items-center justify-center border border-[hsl(var(--coral))]/30">
+              <MapPin className="h-5 w-5 text-[hsl(var(--coral))]" />
+            </div>
+            <p className="text-xs font-semibold text-foreground truncate max-w-full">{endLabel}</p>
+            <p className="text-[10px] text-muted-foreground font-mono">
+              {destination.lat.toFixed(3)}, {destination.lng.toFixed(3)}
+            </p>
+          </div>
+        </div>
+        <p className="text-[11px] text-muted-foreground mt-5">
+          Add <code className="px-1.5 py-0.5 rounded bg-muted font-mono">VITE_GOOGLE_MAPS_API_KEY</code> for interactive map view
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div
       ref={mapRef}
-      className={className || "w-full h-[400px] rounded-2xl overflow-hidden border border-border shadow-[0_1px_2px_rgba(0,0,0,0.4)]"}
+      className={className || "w-full h-[360px] rounded-2xl overflow-hidden border border-border"}
     />
   );
 };

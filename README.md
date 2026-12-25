@@ -40,6 +40,14 @@ CRSP helps people who travel the same way share one vehicle instead of driving s
 | Choose pickup and drop locations | Track trips on the map | Real-time ride tracking |
 | Book seats and manage bookings | Save vehicles for quick trip posting | Responsive UI across devices |
 
+### Role-specific access
+
+- **Admin:** Admin Panel, profile, settings, and support.
+- **Driver (Post a Ride):** Dashboard, Post a Ride, My Rides, profile, settings, and support.
+- **Passenger (Book a Ride):** Dashboard, ride search, My Rides, tracking, payments, rewards, profile, settings, and support.
+
+Navigation, direct page routes, and ride-creation/booking API actions are restricted by role. Admins are sent to the Admin Panel; drivers and passengers are sent to their dashboard when they open a page outside their role.
+
 ---
 
 ## 🔄 How It Works
@@ -839,31 +847,55 @@ Attribute-level reference for every collection. Click to expand.
 
 ## ⚡ Getting Started
 
-**Prerequisites:** Node.js 18 or newer, npm, and a Google Maps API key.
+**Prerequisites:** Node.js 18 or newer, npm, MongoDB running, and a Google Maps API key.
 
 ```bash
 # 1. Clone the repository
 git clone https://github.com/Karthik01-k/community-ride-share.git
 cd community-ride-share
 
-# 2. Install dependencies
+# 2. Install frontend and backend dependencies
 npm install
+npm --prefix server install
 
 # 3. Add your Google Maps API key (see GOOGLE_MAPS_SETUP.md)
 echo "VITE_GOOGLE_MAPS_API_KEY=your_api_key_here" > .env.local
 
-# 4. Start the development server
-npm run dev
+# 4. Configure the backend environment
+# Copy server/.env.example to server/.env and configure MongoDB (and NVIDIA_NIM_API_KEY for chatbot use)
 ```
 
 The Google Maps key needs these APIs enabled: **Maps JavaScript**, **Places**, **Directions**, and **Geocoding**. Full steps are in [GOOGLE_MAPS_SETUP.md](./GOOGLE_MAPS_SETUP.md).
 
+### Start the app (VS Code terminals)
+
+Open the `community-ride-share` repository folder in VS Code. Start each service in its own integrated terminal, with both terminals working from the repository root:
+
+**Terminal 1 — frontend**
+
+```powershell
+npm run dev -- --port 8082
+```
+
+**Terminal 2 — backend**
+
+```powershell
+npm --prefix server run dev
+```
+
+Keep both terminals open. The app is at [http://localhost:8082](http://localhost:8082); the backend API listens on port `5000`. MongoDB must be running before starting the backend.
+
 | Script | What it does |
 |---|---|
-| `npm run dev` | Start the Vite dev server |
+| `npm run dev -- --port 8082` | Start the Vite frontend |
+| `npm --prefix server run dev` | Start the backend API |
 | `npm run build` | Create a production build |
 | `npm run preview` | Preview the production build locally |
 | `npm run lint` | Run ESLint |
+
+### NVIDIA NIM chatbot
+
+The support chatbot uses NVIDIA NIM's OpenAI-compatible API. Copy `server/.env.example` to `server/.env`, set `NVIDIA_NIM_API_KEY`, and start the backend using the Terminal 2 command above. The default model is `nvidia/nemotron-3.5-lightning-30b-a3b`; set `NVIDIA_NIM_MODEL` to another chat model enabled for your NIM API key if needed. Keep the API key on the server, never in a `VITE_` variable. The chatbot can search matching rides, prepare a route in the Post a Ride form, and only sends a booking request after the user explicitly confirms it.
 
 ---
 
